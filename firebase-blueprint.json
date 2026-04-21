@@ -1,0 +1,68 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Produto",
+      "description": "Representa um item de semi-joia à venda na loja.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Nome do produto" },
+        "description": { "type": "string", "description": "Descrição detalhada" },
+        "price": { "type": "number", "description": "Preço do produto" },
+        "imageUrl": { "type": "string", "format": "uri", "description": "URL externa da imagem" },
+        "categoryId": { "type": "string", "description": "ID da categoria" },
+        "subcategoryId": { "type": "string", "description": "ID da subcategoria" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "price", "imageUrl", "categoryId"]
+    },
+    "Category": {
+      "title": "Categoria",
+      "description": "Categorias principais de produtos.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Nome da categoria" }
+      },
+      "required": ["name"]
+    },
+    "Subcategory": {
+      "title": "Subcategoria",
+      "description": "Subcategorias vinculadas a uma categoria.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Nome da subcategoria" },
+        "categoryId": { "type": "string", "description": "ID da categoria pai" }
+      },
+      "required": ["name", "categoryId"]
+    },
+    "Settings": {
+      "title": "Configurações",
+      "description": "Configurações da loja como redes sociais e WhatsApp.",
+      "type": "object",
+      "properties": {
+        "whatsappNumber": { "type": "string" },
+        "instagramUrl": { "type": "string" },
+        "facebookUrl": { "type": "string" },
+        "logoUrl": { "type": "string" }
+      }
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": "Product",
+      "description": "Coleção de produtos ativos."
+    },
+    "/categories/{categoryId}": {
+      "schema": "Category",
+      "description": "Coleção de categorias."
+    },
+    "/subcategories/{subcategoryId}": {
+      "schema": "Subcategory",
+      "description": "Coleção de subcategorias."
+    },
+    "/settings/global": {
+      "schema": "Settings",
+      "description": "Configurações globais da loja."
+    }
+  }
+}

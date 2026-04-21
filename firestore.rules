@@ -1,0 +1,91 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Identifiers validation
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == "jessicajonas2208@gmail.com"
+      );
+    }
+
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    // PRODUCT VALIDATION
+    function isValidProduct(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 200 &&
+             data.price is number && data.price >= 0 &&
+             data.imageUrl is string && data.imageUrl.size() <= 1000 &&
+             data.categoryId is string && isValidId(data.categoryId) &&
+             (data.subcategoryId == null || data.subcategoryId == "" || (data.subcategoryId is string && isValidId(data.subcategoryId))) &&
+             data.description is string && data.description.size() <= 5000;
+    }
+
+    match /products/{productId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidId(productId) && isValidProduct(incoming()) && 
+                    incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidProduct(incoming()) && 
+                    incoming().updatedAt == request.time &&
+                    incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin();
+    }
+
+    // CATEGORY VALIDATION
+    function isValidCategory(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 100;
+    }
+
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidId(categoryId) && isValidCategory(incoming());
+      allow update: if isAdmin() && isValidCategory(incoming());
+      allow delete: if isAdmin();
+    }
+
+    // SUBCATEGORY VALIDATION
+    function isValidSubcategory(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+             data.categoryId is string && isValidId(data.categoryId);
+    }
+
+    match /subcategories/{subcategoryId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidId(subcategoryId) && isValidSubcategory(incoming());
+      allow update: if isAdmin() && isValidSubcategory(incoming());
+      allow delete: if isAdmin();
+    }
+
+    // SETTINGS VALIDATION
+    function isValidSettings(data) {
+      return (data.whatsappNumber == null || (data.whatsappNumber is string && data.whatsappNumber.size() <= 20)) &&
+             (data.instagramUrl == null || (data.instagramUrl is string && data.instagramUrl.size() <= 500)) &&
+             (data.facebookUrl == null || (data.facebookUrl is string && data.facebookUrl.size() <= 500)) &&
+             (data.logoUrl == null || (data.logoUrl is string && data.logoUrl.size() <= 1000));
+    }
+
+    match /settings/{settingId} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidSettings(incoming());
+    }
+
+    match /admins/{adminId} {
+      allow read: if isSignedIn();
+      allow write: if false; // System only
+    }
+  }
+}
